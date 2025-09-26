@@ -1,0 +1,251 @@
+﻿@{
+    ViewData["Title"] = "Transactions Page";
+}
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+
+<div class="text-center ">
+    <h1 class="display-4 mb-1">Transactions Page</h1>
+    <button onclick="openCreateModal()" type="button" class="align-content-end btn btn-success mb-2">
+        Create Transaction
+    </button>
+    <div class="d-flex justify-content-center">
+        <table class="table table-striped w-auto">
+            <thead>
+                <tr>
+                    <th>Code ID</th>
+                    <th>Transaction Date</th>
+                    <th>Capture Date</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="TableBody">
+            </tbody>
+        </table>
+    </div>
+
+@* Update Transaction *@
+<div class="modal fade" id="updateTransactionModal" tabindex="-1" aria-labelledby="updateTransactionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateTransactionModalLabel">Edit Person</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <form id="editForm">
+                        
+                    <div class="mb-3">
+                        <label for="editAmountLabel" class="form-label">Update amount</label>
+                        <input type="number" class="form-control" id="editAmount" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="editTimeLabel" class="form-label">Update transaction date</label>
+                        <input type="date" class="form-control" id="editTime"/>
+                    </div>
+                    <div class="mb-3">
+                        <label for="editDescriptionLabel" class="form-label">Update Description</label>
+                        <input type="text" class="form-control" id="editDescription" />
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="saveChanges()">Save changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Create Transaction *@
+<div class="modal fade" id="createModal" tabindex="-1" aria-labelledby="createModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="createModalLabel">Create Transaction</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <form id="createForm">
+                    <div class="mb-3">
+                        <label for="enterAmountLabel" class="form-label">Enter amount</label>
+                        <input type="number" class="form-control" id="enterAmount" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="enterTimeLabel" class="form-label">Enter Transaction Date</label>
+                        <input type="date" class="form-control" id="enterTime"/>
+                    </div>
+                    <div class="mb-3">
+                        <label for="enterDescriptionLabel" class="form-label">Enter description</label>
+                        <input type="text" class="form-control" id="enterDescription" />
+                    </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="createTransaction()">Create Transaction</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<script>
+    let api = 'https://localhost:7058';
+
+    // Allow us to access the element
+    let editAmountDOM = document.getElementById("editAmount");
+    let editDateDOM = document.getElementById("editTime");
+    let enterDateDOM = document.getElementById("enterDate");
+    
+    //Gets today's date
+    let today = new Date();
+    let yyyy = today.getFullYear();
+    let mm = String(today.getMonth() + 1).padStart(2, '0');
+    let dd = String(today.getDate()).padStart(2, '0');
+
+    //Set's the min date today today's date
+    editDateDOM.min = `${yyyy}-${mm}-${dd}`;
+    enterDateDOM.min = `${yyyy}-${mm}-${dd}`;
+    let id = "";
+    let accountID = "";
+
+    $(document).ready(function () {
+
+        //Session variable to check if logged in
+        if(sessionStorage.getItem("isLoggedIn") !== "true")
+        {
+            alert("You must log in!");
+            window.location.href = "/Login";
+        }
+
+        //Get the query params from url
+        const params = new URLSearchParams(window.location.search);
+        id = params.get('accountCode');
+
+        fetch(`${api}/api/Transactions/${id}`)
+            .then(response => response.json())
+            .then(data => {
+                const table = document.getElementById("TableBody");
+
+                data.forEach(function(item) { //Loop and get all values and put to the table
+                    table.innerHTML += `
+                        <tr>
+                            <td>${item.code}</td>
+                            <td>${item.transactionDate}</td>
+                            <td>${item.captureDate}</td>
+                            <td>${item.amount}</td>
+                            <td>${item.description}</td>
+                            <td>
+                                <button class="btn btn-info" type="button"
+                                    onclick="updateTransaction(${item.code}, ${item.amount}, '${item.transactionDate}', '${item.description}')">
+                                    Update Transaction
+                                </button>
+                            </td>
+                        </tr>`;
+                });
+            })
+            .catch(error => {
+                console.error('Error fetching data:', error);
+            });
+    });
+
+    function updateTransaction(id, amount, time, descrip)
+    {
+        // Updates based on the fields. And if you don't change any fields and click update item will
+        // treat the entries as new entries and still update
+        accountID = id;
+        document.getElementById("editAmount").value = amount;
+        document.getElementById("editTime").value = time; 
+        document.getElementById("editDescription").value = descrip;
+        var updateModal = new bootstrap.Modal(document.getElementById('updateTransactionModal'));
+        updateModal.show();
+
+    }
+
+    function openCreateModal(){
+        var createModal = new bootstrap.Modal(document.getElementById('createModal'));
+        createModal.show();
+    }
+
+    function createTransaction()
+    {
+        //Gets the input field values
+        const amountVal = document.getElementById("enterAmount").value;
+        const timeVal = document.getElementById("enterTime").value;
+        const descriptionVal = document.getElementById("enterDescription").value;
+
+        fetch(`${api}/api/Transactions`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                accountCode: id,
+                transactionDate: timeVal,
+                amount: amountVal,
+                description: descriptionVal
+            })
+        })
+        .then(response => {
+            if (response.ok) {
+                alert("Transaction created successfully!");
+                window.location.reload();
+            } else {
+                alert("Failed to create Transaction.");
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    function saveChanges() {
+        //Gets the input field values
+        const amountVal = document.getElementById("editAmount").value;
+        const timeVal = document.getElementById("editTime").value;
+        const descriptionVal = document.getElementById("editDescription").value;
+
+        fetch(`${api}/api/Transactions/${accountID}`, {
+            method: "PUT",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                amount: amountVal,
+                description: descriptionVal,
+                transactionDate: timeVal
+            })
+        })
+        .then(response => {
+            if (response.ok) {
+                alert("Transaction edited successfully!"); //Reloads the page so that the onchange shows automatically
+                window.location.reload();
+            } else {
+                alert("Failed to edit Transaction.");
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    function minDate()
+    {
+        //Used to blur out the dates from before
+        editDateDOM.addEventListener("blur", () => {
+        if (Number(editDateDOM.value) < todayDate)
+        {
+            editDateDOM.value = todayDate;
+        }
+        });
+    }
+
+</script>

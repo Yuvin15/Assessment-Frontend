@@ -1,0 +1,30 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div class="container justify-content-center align-items-center">
+    <div class="card shadow p-5 text-center">
+        <h1 class="display-4 mb-3">Welcome to the Assessment Home Page</h1>
+        <p class="mb-4">
+            This is to demonstrate my skills in full-stack development.
+        </p>
+        <a href="/persons" target="_blank" class="btn btn-primary btn-lg">
+            Go to Persons Page
+        </a>
+    </div>
+</div>
+
+<script>
+
+    $(document).ready(function () {
+
+        // A check for the session variable and if there isn't one make an alert
+        // and then redirect's to login page
+        if(sessionStorage.getItem("isLoggedIn") !== "true")
+        {
+            alert("You must log in!");
+            window.location.href = "/Login";
+        }
+    });
+
+</script>
